@@ -1,0 +1,36 @@
+from typing import TypedDict
+
+
+class HiringRequest(TypedDict, total=False):
+    role: str
+    location: str
+    seniority: str
+    work_mode: str
+    currency: str
+    additional_details: str
+
+
+class SearchPlan(TypedDict):
+    titles: list[str]
+    location: str
+    target_postings: int
+    date_range_days: int
+
+
+class Posting(TypedDict, total=False):
+    id: str
+    title: str
+    company: str
+    location: str
+    description: str
+    created: str
+    salary_min: float | None
+    salary_max: float | None
+    salary_is_predicted: bool  # True = Adzuna's guess, not the employer's number
+    url: str
+
+
+class State(TypedDict, total=False):
+    request: HiringRequest
+    search_plan: SearchPlan
+    postings: list[Posting]
