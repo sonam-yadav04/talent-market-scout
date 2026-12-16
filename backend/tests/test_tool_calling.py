@@ -1,6 +1,4 @@
-from app.llm import get_llm
-from app.prompts import FETCH_SYSTEM_PROMPT
-from app.tools import search_jobs
+from app.nodes import choose_tool_calls
 
 plan = {
     "titles": ["Data Analyst", "Business Data Analyst", "Reporting Analyst"],
@@ -10,13 +8,9 @@ plan = {
     "date_range_days": 30,
 }
 
-llm = get_llm().bind_tools([search_jobs])
-response = llm.invoke([
-    ("system", FETCH_SYSTEM_PROMPT),
-    ("human", f"Search plan: {plan}"),
-])
+calls, filled = choose_tool_calls(plan)
 
-print("Text reply:", repr(response.content))
-print("Number of tool calls:", len(response.tool_calls))
-for call in response.tool_calls:
-    print(" ", call["name"], call["args"])
+print("Total calls to run:", len(calls))
+for c in calls:
+    print(" ", c)
+print("Titles the model skipped (filled by code):", filled)
