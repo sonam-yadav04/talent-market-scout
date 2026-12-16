@@ -11,7 +11,7 @@ class ClarityResult(BaseModel):
         description= "1 to 3 short targeted questions for the user .  Empty list if the request is already clear"
      )
 
-class SearchOutpt(BaseModel):
+class SearchPlanOutput(BaseModel):
    """The LLM's plan for searching job postings."""
    titles:list[str]=Field(
       min_length=1,
