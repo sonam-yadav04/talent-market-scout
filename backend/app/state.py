@@ -33,6 +33,7 @@ class Posting(TypedDict, total=False):
 
 class State(TypedDict, total=False):
     request: HiringRequest
+    questions: list[str]      # clarifying questions for the user
+    answers: list[str]        # the user's answers, in the same order
     search_plan: SearchPlan
     postings: list[Posting]
-    run_notes: list[str]
