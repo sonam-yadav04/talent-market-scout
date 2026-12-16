@@ -13,6 +13,7 @@ class HiringRequest(TypedDict, total=False):
 class SearchPlan(TypedDict):
     titles: list[str]
     location: str
+    country:str
     target_postings: int
     date_range_days: int
 
@@ -34,3 +35,4 @@ class State(TypedDict, total=False):
     request: HiringRequest
     search_plan: SearchPlan
     postings: list[Posting]
+    run_notes: list[str]
