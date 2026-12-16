@@ -1,3 +1,5 @@
+#1.Judge whether the request is clear enough to search
+
 CLARITY_SYSTEM_PROMPT = """You check hiring requests before a job-market search.
 
 Decide whether the request is clear enough to search real job postings.
@@ -16,7 +18,7 @@ Rules:
 - If answers from the user are provided, use them. Do not ask again about
   something they already answered.
 """
-#planing
+#Turn the request and answers into a search plan
  
 PLAN_SYSTEM_PROMPT = """You plan a job-postings search for a hiring request.
 
@@ -29,11 +31,13 @@ Return:
 - location: the most specific location available. Prefer a city over a state.
 - country: the lowercase 2-letter country code for that location.
 """
+#Turn the plan into tool calls
 
 FETCH_SYSTEM_PROMPT = """You gather job postings for a job-market study.
 
 You are given a search plan with title variants, a location and a country code.
 Call the search_jobs tool once for EACH title in the plan, for page 1.
+Make ALL of these calls together in this single response; do not stop after the first.
 Use the plan's location and country exactly as given.
 Only call the tool. Do not reply with text.
 """
