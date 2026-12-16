@@ -26,4 +26,29 @@ def clarify(state:State):
     return {"answers":answers}
 
 def plan_search(state: State):
-  pass
+    """Use the LLM to turn the request and answers into a search plan."""
+    request = state["request"]
+    questions = state.get("questions", [])
+    answers = state.get("answers", [])
+
+    qa_text = "\n".join(f"Q: {q}\nA: {a}" for q, a in zip(questions, answers))
+    human = f"Role: {request.get('role')}\nLocation: {request.get('location')}"
+    if qa_text:
+        human += f"\n\nClarifying questions and answers:\n{qa_text}"
+
+    planner = get_llm().with_structured_output(SearchPlanOutput)
+    result = planner.invoke([("system", PLAN_SYSTEM_PROMPT), ("human", human)])
+
+    country = result.country.strip().lower()
+    if country not in SUPPORTED_COUNTRIES:
+        country = "in"  # safe fallback; we will log this in the run notes later
+
+    return {
+        "search_plan": {
+            "titles": result.titles,
+            "location": result.location,
+            "country": country,
+            "target_postings": 100,
+            "date_range_days": 30,
+        }
+    }
