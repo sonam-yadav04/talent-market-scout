@@ -29,3 +29,11 @@ Return:
 - location: the most specific location available. Prefer a city over a state.
 - country: the lowercase 2-letter country code for that location.
 """
+
+FETCH_SYSTEM_PROMPT = """You gather job postings for a job-market study.
+
+You are given a search plan with title variants, a location and a country code.
+Call the search_jobs tool once for EACH title in the plan, for page 1.
+Use the plan's location and country exactly as given.
+Only call the tool. Do not reply with text.
+"""
