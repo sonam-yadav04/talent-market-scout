@@ -24,7 +24,6 @@ def _clean(raw:dict)->dict:
 @tool
 def search_jobs(what:str, where:str , country:str='in',page:int=1 )->list[dict]:
     """Search real job postings.
-
     Args:
         what: job title or keywords, e.g. "data analyst"
         where: city or region, e.g. "Bangalore"
