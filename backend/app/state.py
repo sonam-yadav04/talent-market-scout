@@ -37,3 +37,6 @@ class State(TypedDict, total=False):
     answers: list[str]        # the user's answers, in the same order
     search_plan: SearchPlan
     postings: list[Posting]
+    retry_count: int          
+    fetch_errors: list[str]   
+    run_notes: list[str]      
