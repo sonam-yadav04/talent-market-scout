@@ -4,12 +4,19 @@ from app.state import State
 from app.schemas import ClarityResult,SearchPlanOutput
 from app.tools import search_jobs
 from app.prompts import CLARITY_SYSTEM_PROMPT,PLAN_SYSTEM_PROMPT, FETCH_SYSTEM_PROMPT
+from app.analysis import dedupe_postings
+import requests
 
 SUPPORTED_COUNTRIES = {"in", "us", "gb", "ca", "au", "de", "fr", "sg"}
 
 def intake(state: State):
-    """Start of the run: make sure the question/answer fields are empty."""
-    return {"questions": [], "answers": []}
+     return {
+        "questions": [],
+        "answers": [],
+        "retry_count": 0,
+        "fetch_errors": [],
+        "run_notes": [],
+     }
     
 def check_clarity(state:State):
     """ask the llm whether the request is clear enough"""
@@ -77,4 +84,29 @@ def choose_tool_calls(plan: dict) -> tuple[list[dict], list[str]]:
                 "page": 1,
             })
         filled.append(title)     
-    return calls ,filled    
+    return calls ,filled
+
+def fetch_postings(state: State):
+    """Run the model-chosen searches, survive failures, and remove duplicates."""
+    plan = state["search_plan"]
+    calls, filled = choose_tool_calls(plan)
+
+    notes = list(state.get("run_notes", []))
+    errors = list(state.get("fetch_errors", []))
+    if filled:
+        notes.append(f"Model skipped {len(filled)} title(s); added by code: {', '.join(filled)}")
+
+    fetched = list(state.get("postings", []))  # keep earlier results after a broaden
+    for call in calls:
+        try:
+            fetched.extend(search_jobs.invoke(call))
+        except requests.RequestException as e:
+            errors.append(f"Search for '{call.get('what')}' failed: {e}")
+
+    unique = dedupe_postings(fetched)
+    notes.append(
+        f"Fetched {len(fetched)} postings, {len(fetched) - len(unique)} duplicates removed, "
+        f"{len(unique)} kept"
+    )
+
+    return {"postings": unique, "fetch_errors": errors, "run_notes": notes}    
