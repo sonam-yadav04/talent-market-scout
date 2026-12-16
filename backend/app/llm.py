@@ -1,8 +1,7 @@
 import os 
 from dotenv import load_dotenv
 from langchain.chat_models import init_chat_model
-# from os import path
-# ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
+
 load_dotenv()
 
 def get_llm():
