@@ -4,6 +4,8 @@ from app.state import State
 from app.schemas import ClarityResult
 from app.prompts import CLARITY_SYSTEM_PROMPT
 
+SUPPORTED_COUNTRIES = {"in", "us", "gb", "ca", "au", "de", "fr", "sg"}
+
 def intake(state: State):
     """Start of the run: make sure the question/answer fields are empty."""
     return {"questions": [], "answers": []}
