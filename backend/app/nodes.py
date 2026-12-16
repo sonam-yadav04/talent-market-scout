@@ -1,8 +1,8 @@
 from langgraph.types import interrupt
 from app.llm import get_llm
 from app.state import State
-from app.schemas import ClarityResult
-from app.prompts import CLARITY_SYSTEM_PROMPT
+from app.schemas import ClarityResult,SearchPlanOutput
+from app.prompts import CLARITY_SYSTEM_PROMPT,PLAN_SYSTEM_PROMPT
 
 SUPPORTED_COUNTRIES = {"in", "us", "gb", "ca", "au", "de", "fr", "sg"}
 
@@ -25,18 +25,5 @@ def clarify(state:State):
     answers = interrupt({"questions":state["questions"]})
     return {"answers":answers}
 
-def plan_search(state:State):
-     """PLACEHOLDER: a dumb plan for now."""
-     request =  state["request"]
-     return{
-        "search_plan":{
-            "titles": [request.get("role", "")],
-            "location": request.get("location", ""),
-            "country": "in",
-            "target_postings": 100,
-            "date_range_days": 30,
-        }
-     }
-
-
-
+def plan_search(state: State):
+  pass
