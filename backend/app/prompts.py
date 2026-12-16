@@ -16,3 +16,16 @@ Rules:
 - If answers from the user are provided, use them. Do not ask again about
   something they already answered.
 """
+#planing
+ 
+PLAN_SYSTEM_PROMPT = """You plan a job-postings search for a hiring request.
+
+You get the original request and, sometimes, the user's answers to clarifying
+questions. Use the answers to make the role and location specific.
+
+Return:
+- titles: 1 to 4 realistic title variants for the role, most common first.
+  Only include titles that mean the same job, not neighbouring roles.
+- location: the most specific location available. Prefer a city over a state.
+- country: the lowercase 2-letter country code for that location.
+"""
