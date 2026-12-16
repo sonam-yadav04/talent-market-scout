@@ -2,7 +2,8 @@ from langgraph.types import interrupt
 from app.llm import get_llm
 from app.state import State
 from app.schemas import ClarityResult,SearchPlanOutput
-from app.prompts import CLARITY_SYSTEM_PROMPT,PLAN_SYSTEM_PROMPT
+from app.tools import search_jobs
+from app.prompts import CLARITY_SYSTEM_PROMPT,PLAN_SYSTEM_PROMPT, FETCH_SYSTEM_PROMPT
 
 SUPPORTED_COUNTRIES = {"in", "us", "gb", "ca", "au", "de", "fr", "sg"}
 
@@ -52,3 +53,28 @@ def plan_search(state: State):
             "date_range_days": 30,
         }
     }
+    
+def choose_tool_calls(plan: dict) -> tuple[list[dict], list[str]]:
+    """Ask the model for search_jobs calls, then add any title it skipped. Returns (calls, filled_titles). Each call is a dict of search_jobs arguments.
+    """
+    llm = get_llm().bind_tools([search_jobs ])
+    resp= llm.invoke([
+         ("system", FETCH_SYSTEM_PROMPT),
+        ("human", f"Search plan: {plan}"),
+    ]) 
+    
+    calls = [c["args"] for c in resp.tool_calls if c["name"]==search_jobs]
+    
+    # covered -set of titles the model already searched for.   
+    covered = {c.get("what", "").strip().lower() for c in calls}
+    filled = []
+    for title in plan["titles"]:
+        if title.strip().lower() not in covered:
+            calls.append({
+                "what": title,
+                "where": plan["location"],
+                "country": plan["country"],
+                "page": 1,
+            })
+        filled.append(title)     
+    return calls ,filled    
