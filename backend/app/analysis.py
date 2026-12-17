@@ -1,5 +1,7 @@
 
 import statistics
+from collections import Counter
+
 def _norm(text:str)->str:
     return "".join((text or "").lower().split())
 
@@ -55,7 +57,45 @@ def salary_stats(postings:list[dict])->dict:
     if len(val) >= 4:
         q1, _, q3 = statistics.quantiles(val, n=4)
         stats["p25"], stats["p75"] = round(q1), round(q3)   
-    return stats     
+    return stats    
+
+# step -4 skill counter 
+
+SKILL_ALIASES = {
+    "postgres": "PostgreSQL", "postgresql": "PostgreSQL", "postgre sql": "PostgreSQL",
+    "powerbi": "Power BI", "power bi": "Power BI", "microsoft power bi": "Power BI",
+    "excel": "Excel", "ms excel": "Excel", "microsoft excel": "Excel",
+    "js": "JavaScript", "javascript": "JavaScript",
+    "python": "Python", "python3": "Python",
+    "sql": "SQL", "mysql": "MySQL", "tableau": "Tableau",
+    "ml": "Machine Learning", "machine learning": "Machine Learning",
+    "aws": "AWS", "amazon web services": "AWS",
+}
+
+def normalise_skill(raw: str) -> str:
+    return SKILL_ALIASES.get(_norm(raw), " ".join(raw.split()))
+
+def count_skills(skills_per_posting: list[list[str]], top_n: int = 15) -> list[dict]:
+    """Count how many postings mention each skill (once per posting)."""
+    counts = Counter()
+    display = {}   # lowercase key -> name to show
+
+    for skills in skills_per_posting:
+        found = set()   #to get unique val
+        for raw in skills:
+            if not raw or not raw.strip():
+                continue
+            name = normalise_skill(raw)
+            key = _norm(name) 
+            found.add(key)
+            display.setdefault(key, name)
+        counts.update(found)
+
+    total = len(skills_per_posting)
+    return [
+        {"skill": display[key], "postings": n, "share": round(n / total, 3)}
+        for key, n in counts.most_common(top_n)
+    ] 
         
     
     
