@@ -27,9 +27,11 @@ def _fetch_page(what: str, where: str, country: str, page: int) -> list[dict]:
         "app_id": os.getenv("ADZUNA_APP_ID"),
         "app_key": os.getenv("ADZUNA_APP_KEY"),
         "what": what,
-        "where": where,
         "results_per_page": 50,
-     }
+       }
+     if where:
+         params["where"]=where
+         
      response = requests.get(ADZUNA_URL.format(country=country, page=page), params=params, timeout=15)
      response.raise_for_status()
      posting =[_clean(r)for r in response.json().get("results",[])]
