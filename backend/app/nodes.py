@@ -58,6 +58,7 @@ def plan_search(state: State):
             "country": country,
             "target_postings": 100,
             "date_range_days": 30,
+            "max_pages": 1
         }
     }
     
@@ -69,20 +70,22 @@ def choose_tool_calls(plan: dict) -> tuple[list[dict], list[str]]:
         ("human", f"Search plan: {plan}"),
     ]) 
     
-    calls = [c["args"] for c in resp.tool_calls if c["name"]==search_jobs]
+    calls = [{**c["args"], "where":plan["location"],"country":plan["country"] }
+             for c in resp.tool_calls if c["name"]=="search_jobs"]
     
     # covered -set of titles the model already searched for.   
-    covered = {c.get("what", "").strip().lower() for c in calls}
+    covered = {(c.get("what", "").strip().lower(), c.get("page", 1)) for c in calls}
     filled = []
     for title in plan["titles"]:
-        if title.strip().lower() not in covered:
-            calls.append({
-                "what": title,
-                "where": plan["location"],
-                "country": plan["country"],
-                "page": 1,
-            })
-        filled.append(title)     
+        for page in range(1, plan.get("max_pages", 1) + 1):
+           if(title.strip().lower(),page) not in covered:
+              calls.append({
+                 "what": title,
+                 "where": plan["location"],
+                 "country": plan["country"],
+                 "page": page,})
+              filled.append(f"{title} (page {page})")
+  
     return calls ,filled
 
 def fetch_postings(state: State):
@@ -108,4 +111,25 @@ def fetch_postings(state: State):
         f"{len(unique)} kept"
     )
 
-    return {"postings": unique, "fetch_errors": errors, "run_notes": notes}    
+    return {"postings": unique, "fetch_errors": errors, "run_notes": notes} 
+   
+#brodaning search if a few result returned in first call 
+def broaden_search(state:State):
+    """widden the search"""
+    plan = dict(state["search_plan"])
+    attempt = state.get("retry_count",0)+1
+    notes = list(state.get("run_notes",[]))
+    if attempt == 1:
+        plan["max_pages"] = 2
+        notes.append("Too few postings: fetching a second page per title (retry 1)")
+    else:
+        old_location = plan["location"] or "nationwide"
+        plan["location"] = ""
+        notes.append(
+            f"Still too few postings: widened location from '{old_location}' to "
+            "nationwide (retry 2). Results are no longer limited to the requested location."
+        )
+    return {"search_plan": plan, "retry_count": attempt, "run_notes": notes}    
+        
+            
+     
