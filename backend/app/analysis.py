@@ -1,6 +1,7 @@
 
 import statistics
 from collections import Counter
+from datetime import datetime , timezone
 
 def _norm(text:str)->str:
     return "".join((text or "").lower().split())
@@ -138,5 +139,47 @@ def count_skills(skills_per_posting: list[list[str]], top_n: int = 15) -> list[d
         for key, n in counts.most_common(top_n)
     ] 
         
-    
+def top_employers(postings: list[dict], top_n: int = 5) -> list[dict]:
+    """Which companies post the most (ignores postings with no company name)."""
+    counts = Counter()
+    display = {}
+    for p in postings:
+        name = (p.get("company") or "").strip()
+        if not name or name.lower() == "unknown":
+            continue
+        key = _norm(name)
+        counts[key] += 1
+        display.setdefault(key, name)
+
+    total = len(postings)
+    return [
+        {"company": display[key], "postings": n, "share": round(n / total, 3)}
+        for key, n in counts.most_common(top_n)
+    ]
+
+
+def _parse_date(text) -> datetime | None:
+    """Read an ISO date like '2026-12-16T10:00:00Z'. Returns None if it can't."""
+    try:
+        d = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def recency_stats(postings: list[dict], now: datetime | None = None) -> dict:
+    """How recent the postings are. Pass `now` in tests to get repeatable results."""
+    now = now or datetime.now(timezone.utc)
+    ages = []
+    for p in postings:
+        d = _parse_date(p.get("created"))
+        if d:
+            ages.append(max(0, (now - d).days))
+
+    return {
+        "dated_postings": len(ages),
+        "last_7_days": sum(1 for a in ages if a <= 7),
+        "last_30_days": sum(1 for a in ages if a <= 30),
+        "median_age_days": statistics.median(ages) if ages else None,
+    }    
     
