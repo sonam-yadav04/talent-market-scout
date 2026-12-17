@@ -1,6 +1,5 @@
 from typing import TypedDict
 
-
 class HiringRequest(TypedDict, total=False):
     role: str
     location: str
@@ -16,6 +15,7 @@ class SearchPlan(TypedDict):
     country:str
     target_postings: int
     date_range_days: int
+    max_pages: int 
 
 
 class Posting(TypedDict, total=False):
