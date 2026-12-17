@@ -62,8 +62,7 @@ def plan_search(state: State):
     }
     
 def choose_tool_calls(plan: dict) -> tuple[list[dict], list[str]]:
-    """Ask the model for search_jobs calls, then add any title it skipped. Returns (calls, filled_titles). Each call is a dict of search_jobs arguments.
-    """
+    """Ask the model for search_jobs calls, then add any title it skipped. Returns (calls, filled_titles)."""
     llm = get_llm().bind_tools([search_jobs ])
     resp= llm.invoke([
          ("system", FETCH_SYSTEM_PROMPT),
