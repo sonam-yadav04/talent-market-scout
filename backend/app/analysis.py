@@ -25,45 +25,85 @@ def dedupe_postings(postings:list[dict])->list[dict]:
 
     return unique 
 
-def posting_salary(p:dict)->float | None:
-    if p.get("salary is predicted"):
-        return None
-    low , high = p.get("salary_min"),p.get("salary_max")
-    if not low and not high:
-        return None
-    if not low:
-        return high
-    if not high:
-        return low
-    return low+high//2
+# Plausible raw ranges per country: (min, max) for each unit
+SALARY_RANGES = {
+    "in": {"annual": (100_000, 20_000_000), "monthly": (8_000, 100_000), "hourly": (100, 2_000)},
+    "us": {"annual": (15_000, 1_000_000), "monthly": (1_250, 15_000), "hourly": (8, 300)},
+}
+HOURS_PER_YEAR = 2080
 
-def salary_stats(postings:list[dict])->dict: 
-    #median and quartile
+def to_annual(value: float, country: str) -> tuple[float | None, str]:
+    """Convert a raw salary to a yearly amount. Returns (annual, unit_guess); (None, 'excluded') if implausible."""
+    ranges = SALARY_RANGES.get(country)
+    if ranges is None:
+        return value, "annual"          # unknown country: assume yearly, no conversion
+
+    lo, hi = ranges["annual"]
+    if lo <= value <= hi:
+        return value, "annual"
+    lo, hi = ranges["monthly"]
+    if lo <= value <= hi:
+        return value * 12, "monthly"
+    lo, hi = ranges["hourly"]
+    if lo <= value <= hi:
+        return value * HOURS_PER_YEAR, "hourly"
+    return None, "excluded"
+
+
+def posting_salary(p: dict) -> float | None:
+    """One raw salary number per posting (midpoint), or None if pay is not really disclosed."""
+    if p.get("salary_is_predicted"):
+        return None
+    low, high = p.get("salary_min"), p.get("salary_max")
+    if low is None and high is None:
+        return None
+    if low is None:
+        return float(high)
+    if high is None:
+        return float(low)
+    return (low + high) / 2
+
+
+def salary_stats(postings: list[dict], country: str = "in") -> dict:
+    """Median, middle 50% and disclosure rate, all in yearly amounts."""
     total = len(postings)
-    val = [v for p in postings if( v:= posting_salary(p) is not None)]
-    predicted = sum(1 for p in postings if p.get("salary_is_predicted")) 
-    stats ={
+    annual_values = []
+    units = {"annual": 0, "monthly": 0, "hourly": 0, "excluded": 0}
+
+    for p in postings:
+        raw = posting_salary(p)
+        if raw is None:
+            continue
+        annual, unit = to_annual(raw, country)
+        units[unit] += 1
+        if annual is not None:
+            annual_values.append(annual)
+
+    predicted = sum(1 for p in postings if p.get("salary_is_predicted"))
+    stats = {
         "total_postings": total,
-        "with_salary" : len(val),
-        "disclosure_rate": round(len(val) / total, 3) if total else 0.0,
-        "predicted_only":predicted,
-        "median":None,
-        "p75":None,
-        "p25":None
+        "with_salary": len(annual_values),
+        "disclosure_rate": round(len(annual_values) / total, 3) if total else 0.0,
+        "predicted_only": predicted,
+        "converted_from_monthly": units["monthly"],
+        "converted_from_hourly": units["hourly"],
+        "excluded_implausible": units["excluded"],
+        "median": None,
+        "p25": None,
+        "p75": None,
     }
-    
-    if val:
-        stats["median"]=round(statistics.median(val))
-    if len(val) >= 4:
-        q1, _, q3 = statistics.quantiles(val, n=4)
-        stats["p25"], stats["p75"] = round(q1), round(q3)   
-    return stats    
+    if annual_values:
+        stats["median"] = round(statistics.median(annual_values))
+    if len(annual_values) >= 4:
+        q1, _, q3 = statistics.quantiles(annual_values, n=4)
+        stats["p25"], stats["p75"] = round(q1), round(q3)
+    return stats 
 
 # step -4 skill counter 
 
-SKILL_ALIASES = {
-    "postgres": "PostgreSQL", "postgresql": "PostgreSQL", "postgre sql": "PostgreSQL",
-    "powerbi": "Power BI", "power bi": "Power BI", "microsoft power bi": "Power BI",
+_RAW_ALIASES = {
+    "postgres": "PostgreSQL", "postgresql": "PostgreSQL",
+    "power bi": "Power BI", "microsoft power bi": "Power BI",
     "excel": "Excel", "ms excel": "Excel", "microsoft excel": "Excel",
     "js": "JavaScript", "javascript": "JavaScript",
     "python": "Python", "python3": "Python",
@@ -71,6 +111,7 @@ SKILL_ALIASES = {
     "ml": "Machine Learning", "machine learning": "Machine Learning",
     "aws": "AWS", "amazon web services": "AWS",
 }
+SKILL_ALIASES = {_norm(k): v for k, v in _RAW_ALIASES.items()}
 
 def normalise_skill(raw: str) -> str:
     return SKILL_ALIASES.get(_norm(raw), " ".join(raw.split()))
