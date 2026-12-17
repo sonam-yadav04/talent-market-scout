@@ -41,3 +41,18 @@ Make ALL of these calls together in this single response; do not stop after the 
 Use the plan's location and country exactly as given.
 Only call the tool. Do not reply with text.
 """
+# for cearting a list of counted skills
+
+SKILLS_SYSTEM_PROMPT = """You read job postings and list the skills each one asks for.
+
+Each posting starts with a number in square brackets, like [3].
+For every posting, return its number and the skills it names.
+
+Rules:
+- Include only tools, technologies and technical skills that are written in the posting
+  (for example SQL, Python, Excel, Power BI, Tableau, AWS).
+- Do NOT guess skills the posting does not mention.
+- Do not include generic soft skills such as 'communication' or 'teamwork'.
+- If a posting names no skills, return an empty list for it.
+- Return an entry for every posting number you were given.
+"""
