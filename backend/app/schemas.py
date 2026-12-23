@@ -1,5 +1,5 @@
 from pydantic import BaseModel ,Field
-
+#these are fastAPI schemas
 class ClarityResult(BaseModel):
     
      is_clear:bool = Field(
