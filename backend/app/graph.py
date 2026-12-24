@@ -1,7 +1,7 @@
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import START , END, StateGraph
 from app.state import State
-from app.nodes import check_clarity,clarify,intake,plan_search,broaden_search,fetch_postings
+from app.nodes import check_clarity,clarify,intake,plan_search,broaden_search,fetch_postings,analyse_batches
 MIN_POSTINGS = 30
 MAX_RETRIES = 2
 def route_after_clarity(state:State)->str:
@@ -24,13 +24,13 @@ def build_graph():
     graph.add_node("plan_search", plan_search)
     graph.add_node("fetch_postings", fetch_postings)
     graph.add_node("broaden_search", broaden_search)
+    graph.add_node("analyse_batches" , analyse_batches)
 
    # performing actions  or processing them using edges.
 
     graph.add_edge(START,"intake")
     graph.add_edge("intake","check_clarity")
  
-   
    # conditional edge
 
     graph.add_conditional_edges(
@@ -38,15 +38,18 @@ def build_graph():
       route_after_clarity,
        {"clarify":"clarify","plan_search":"plan_search"}
     )
-    graph.add_conditional_edges(
-    "fetch_postings",
-    route_after_fetch,
-    {"broaden_search": "broaden_search", "analysis": END},)   
-
     graph.add_edge("clarify","plan_search")
     graph.add_edge("plan_search", "fetch_postings") 
+    
+    graph.add_conditional_edges(
+        "fetch_postings",
+        route_after_fetch,
+        {"broaden_search": "broaden_search", "analysis": "analyse_batches"}
+    )   
+    
     graph.add_edge("broaden_search","fetch_postings")
-  
+    graph.add_edge("analyse_batches", END)
+    
     return graph.compile(checkpointer=MemorySaver())
 
    
