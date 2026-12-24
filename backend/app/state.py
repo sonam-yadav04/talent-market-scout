@@ -39,4 +39,5 @@ class State(TypedDict, total=False):
     postings: list[Posting]
     retry_count: int          
     fetch_errors: list[str]   
-    run_notes: list[str]      
+    run_notes: list[str] 
+    stats : dict        # the facts sheet: salary, skills, employers, recency
