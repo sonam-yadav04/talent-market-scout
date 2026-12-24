@@ -1,4 +1,5 @@
 from pydantic import BaseModel ,Field
+from typing import Literal
 #these are fastAPI schemas
 class ClarityResult(BaseModel):
     
@@ -44,3 +45,42 @@ class PostingSkills(BaseModel):
 class BatchSkills(BaseModel):
     """Skills for every posting in one batch."""
     postings: list[PostingSkills] 
+    
+# step - 5(a)    
+#1. insights - number of postings and confidence
+class Insight(BaseModel):
+    """One finding in the brief, with how much evidence backs it."""
+    text: str
+    confidence: Literal["High", "Medium", "Low"]
+    postings_count: int    
+
+# recomendation
+class Recommendations(BaseModel):
+    job_title: str
+    salary_band: str | None   # None when too few postings show real pay
+    top_skills: list[str]
+
+# answers clients questions - "will it be easy or hard to hire in this position?"
+class HiringOutlook(BaseModel): 
+    rating: Literal["Favourable", "Competitive", "Hard to fill"]
+    reason: str    
+
+#question and answer
+class QA(BaseModel):
+    question: str
+    answer: str 
+
+class RunNotes(BaseModel):
+    questions_and_answers: list[QA] = Field(default_factory=list)
+    postings_analysed: int
+    notes: list[str] = Field(default_factory=list)
+
+class Brief(BaseModel):
+    """The final market brief."""
+    summary: str
+    insights: list[Insight]
+    recommendations: Recommendations
+    hiring_outlook: HiringOutlook
+    run_notes: RunNotes    
+       
+       
