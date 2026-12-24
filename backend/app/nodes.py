@@ -4,7 +4,8 @@ from app.state import State
 from app.schemas import ClarityResult,SearchPlanOutput
 from app.tools import search_jobs
 from app.prompts import CLARITY_SYSTEM_PROMPT,PLAN_SYSTEM_PROMPT, FETCH_SYSTEM_PROMPT
-from app.analysis import dedupe_postings
+from app.analysis import (salary_stats,recency_stats,top_employers,count_skills,dedupe_postings)
+from app.extraction import extract_skills
 import requests
 
 SUPPORTED_COUNTRIES = {"in", "us", "gb", "ca", "au", "de", "fr", "sg"}
@@ -30,6 +31,7 @@ def check_clarity(state:State):
 
 def clarify(state:State):
     """ pause the graph and wait for users ans."""
+    # human - in loop concept
     answers = interrupt({"questions":state["questions"]})
     return {"answers":answers}
 
@@ -113,7 +115,7 @@ def fetch_postings(state: State):
 
     return {"postings": unique, "fetch_errors": errors, "run_notes": notes} 
    
-#brodaning search if a few result returned in first call 
+#brodaning search if a few result returned in first call - retry and tool_calling
 def broaden_search(state:State):
     """widden the search"""
     plan = dict(state["search_plan"])
@@ -131,5 +133,54 @@ def broaden_search(state:State):
         )
     return {"search_plan": plan, "retry_count": attempt, "run_notes": notes}    
         
+# batching - all the analysis work together and creating notes 
+
+def analyse_batches(state:State):
+     """Turn the postings into one facts sheet (stats). The LLM reads, Python counts."""
+     postings = state.get("postings",[]) 
+     country = state.get("search_plan",{}).get("country","in")
+     notes = list(state.get("run_notes",[]))  
+     
+     # LLM half only run it if there is something
+     
+     if postings:
+         skills_per_postings, errors = extract_skills(postings)
+     else:
+         skills_per_postings, errors = [],[]
+    # py half -: extract numbers     
+     salary = salary_stats(postings,country)    
+     stats = {
+            "postings_analysed": len(postings),
+            "postings_with_skills":sum(1 for s in skills_per_postings if s),
+            "salary" : salary,
+             "skills" : count_skills(skills_per_postings),
+             "employers" : top_employers(postings),
+             "recency" : recency_stats(postings)
+     }
+     
+        # Logbook lines for the brief
+     notes.append(
+        f"Analysed {len(postings)} postings; real salary in {salary['with_salary']} "
+        f"({salary['disclosure_rate']:.0%}); skills found in {stats['postings_with_skills']}"
+     )
+     
+     if salary["converted_from_monthly"] or salary["converted_from_hourly"]:
+        notes.append(
+            f"Salary units guessed from the size of the number: "
+            f"{salary['converted_from_monthly']} monthly and "
+            f"{salary['converted_from_hourly']} hourly converted to yearly" 
+        )
+         
+     if salary["excluded_implausible"]: 
+        notes.append(f"{salary['excluded_implausible']} salary values looked implausible and were excluded")
+     notes.extend(errors) 
+        
+     return {"stats": stats, "run_notes": notes}    
+          
+         
+         
+        
+    
+             
             
      
