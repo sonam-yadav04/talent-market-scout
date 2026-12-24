@@ -69,15 +69,15 @@ class TestSkills(unittest.TestCase):
 
     def test_each_skill_counts_once_per_posting(self):
         skills_per_posting = [
-            ["SQL", "Python", "SQL"],   # SQL twice, still one posting
+            ["SQL", "Python", "SQL"],   
             ["postgres", "SQL"],
             ["PostgreSQL"],
-            [],                          # no skills, but still counts in the total
+            [],                         
         ]
         rows = count_skills(skills_per_posting)
         counts = {row["skill"]: row["postings"] for row in rows}
         self.assertEqual(counts["SQL"], 2)
-        self.assertEqual(counts["PostgreSQL"], 2)   # "postgres" and "PostgreSQL" merged
+        self.assertEqual(counts["PostgreSQL"], 2)   
         self.assertEqual(counts["Python"], 1)
         self.assertEqual(rows[0]["share"], 0.5)     # 2 of 4 postings
 
