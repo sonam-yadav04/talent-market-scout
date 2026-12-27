@@ -41,3 +41,5 @@ class State(TypedDict, total=False):
     fetch_errors: list[str]   
     run_notes: list[str] 
     stats : dict        # the facts sheet: salary, skills, employers, recency
+    brief: dict   # the final brief (JSON-ready)
+    brief_markdown : str
