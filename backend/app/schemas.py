@@ -83,4 +83,8 @@ class Brief(BaseModel):
     hiring_outlook: HiringOutlook
     run_notes: RunNotes    
        
+class BriefText(BaseModel):
+    """The only things the LLM writes for the brief."""
+    summary: str = Field(description="2-3 plain sentences on the market for this role and location.")
+    job_title: str = Field(description="The single best job title to advertise, copied exactly from the options.")       
        
