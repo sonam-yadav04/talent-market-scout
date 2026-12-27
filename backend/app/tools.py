@@ -8,15 +8,16 @@ from pathlib import Path
 load_dotenv()
 CACHE_DIR = Path(__file__).resolve().parents[1] / ".cache" / "adzuna"
 
-def _cache_path(what: str, where: str, country: str, page: int) -> Path:
-    """One cache file per unique search."""
+def _cache_path(what: str, where: str, country: str, page: int, max_days_old: int = 0) -> Path:
     key = f"{what.strip().lower()}|{where.strip().lower()}|{country}|{page}"
+    if max_days_old:
+        key += f"|{max_days_old}"
     name = hashlib.md5(key.encode()).hexdigest()
     return CACHE_DIR / f"{name}.json"
      
 
-def _fetch_page(what: str, where: str, country: str, page: int) -> list[dict]:
-     path = _cache_path(what, where, country, page)
+def _fetch_page(what: str, where: str, country: str, page: int,max_days_old: int = 0) -> list[dict]:
+     path = _cache_path(what, where, country, page,max_days_old)
      if path.exists():
         print(f"[cache hit] {what} | {where} | page {page}")
         return json.loads(path.read_text(encoding="utf-8"))
@@ -31,6 +32,8 @@ def _fetch_page(what: str, where: str, country: str, page: int) -> list[dict]:
        }
      if where:
          params["where"]=where
+     if max_days_old :
+          params["max_days_old"] = max_days_old    
          
      response = requests.get(ADZUNA_URL.format(country=country, page=page), params=params, timeout=15)
      response.raise_for_status()
@@ -54,11 +57,11 @@ def _clean(raw:dict)->dict:
     "salary_is_predicted": str(raw.get("salary_is_predicted", "0")) == "1",
     "url": raw.get("redirect_url", ""),
     }
-    
+       
  
 #@tool wraps the function so an LLM can use it. The model never sees your code. It only sees:func_name , agr& Type , docstring
 @tool
-def search_jobs(what:str, where:str , country:str='in',page:int=1 )->list[dict]:
+def search_jobs(what:str, where:str , country:str='in',page:int=1,max_days_old:int=0 )->list[dict]:
     """Search real job postings.
     Args:
         what: job title or keywords, e.g. "data analyst"
@@ -66,7 +69,7 @@ def search_jobs(what:str, where:str , country:str='in',page:int=1 )->list[dict]:
         country: 2-letter country code, e.g. "in" for India, "us" for USA
         page: page number, starting at 1 (each page has up to 50 postings)
     """
-    return _fetch_page(what,where,country,page)
+    return _fetch_page(what,where,country,page,max_days_old)
     # params = {
     #     "app_id": os.getenv("ADZUNA_APP_ID"),
     #     "app_key": os.getenv("ADZUNA_APP_KEY"),
