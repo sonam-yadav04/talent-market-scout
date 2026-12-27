@@ -72,7 +72,7 @@ def choose_tool_calls(plan: dict) -> tuple[list[dict], list[str]]:
         ("human", f"Search plan: {plan}"),
     ]) 
     
-    calls = [{**c["args"], "where":plan["location"],"country":plan["country"] }
+    calls = [{**c["args"], "where":plan["location"],"country":plan["country"],"max_days_old": plan.get("date_range_days", 0) }
              for c in resp.tool_calls if c["name"]=="search_jobs"]
     
     # covered -set of titles the model already searched for.   
@@ -85,10 +85,11 @@ def choose_tool_calls(plan: dict) -> tuple[list[dict], list[str]]:
                  "what": title,
                  "where": plan["location"],
                  "country": plan["country"],
-                 "page": page,})
+                 "page": page,
+                 "max_days_old": plan.get("date_range_days", 0)})
               filled.append(f"{title} (page {page})")
   
-    return calls ,filled
+    return calls , filled
 
 def fetch_postings(state: State):
     """Run the model-chosen searches, survive failures, and remove duplicates."""
@@ -123,7 +124,9 @@ def broaden_search(state:State):
     notes = list(state.get("run_notes",[]))
     if attempt == 1:
         plan["max_pages"] = 2
-        notes.append("Too few postings: fetching a second page per title (retry 1)")
+        plan["date_range_days"] = 90
+        notes.append( "Too few postings: widened the date range from 30 to 90 days and fetched "
+                     "A second page per title (retry 1)")
     else:
         old_location = plan["location"] or "nationwide"
         plan["location"] = ""
@@ -158,7 +161,9 @@ def analyse_batches(state:State):
              "recency" : recency_stats(postings)
      }
      
-        # Logbook lines for the brief
+     if postings and stats["postings_with_skills"] == 0:
+        notes.append("Warning: no skills could be extracted; the skills section is unreliable")
+        
      notes.append(
         f"Analysed {len(postings)} postings; real salary in {salary['with_salary']} "
         f"({salary['disclosure_rate']:.0%}); skills found in {stats['postings_with_skills']}"
