@@ -100,41 +100,26 @@ def test_extract_skills_handles_batch_failure(monkeypatch):
         {"title": "Job 2", "description": "React"},
         {"title": "Job 3", "description": "Java"},
     ]
-
     responses = [
-        RuntimeError("LLM service unavailable"),
-        BatchSkills(
-            postings=[
-                PostingSkills(index=0, skills=["Java"]),
-            ]
-        ),
+        RuntimeError("LLM service unavailable"),   # batch 1, attempt 1
+        RuntimeError("LLM service unavailable"),   # batch 1, attempt 2
+        BatchSkills(postings=[PostingSkills(index=0, skills=["Java"])]),   # batch 2
     ]
-
     fake_extractor = FakeExtractor(responses)
 
     def fake_invoke(messages):
         response = next(fake_extractor.responses)
         fake_extractor.calls += 1
-
         if isinstance(response, Exception):
             raise response
-
         return response
 
     fake_extractor.invoke = fake_invoke
-
-    monkeypatch.setattr(
-        "app.extraction.get_llm",
-        lambda: FakeLLM(fake_extractor)
-    )
+    monkeypatch.setattr("app.extraction.get_llm", lambda: FakeLLM(fake_extractor))
 
     skills, errors = extract_skills(postings, batch_size=2)
 
-    assert skills == [
-        [],
-        [],
-        ["Java"],
-    ]
+    assert skills == [[], [], ["Java"]]
     assert len(errors) == 1
     assert "LLM service unavailable" in errors[0]
-    assert fake_extractor.calls == 2
+    assert fake_extractor.calls == 3
