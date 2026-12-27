@@ -56,3 +56,15 @@ Rules:
 - If a posting names no skills, return an empty list for it.
 - Return an entry for every posting number you were given.
 """
+
+BRIEF_SYSTEM_PROMPT = """You write the summary of a talent market brief for a client.
+
+You get a list of verified facts. Write:
+- summary: 2-3 plain sentences on the market for this role and location.
+- job_title: the single best title to advertise, copied exactly from the options given.
+
+Rules:
+- Use ONLY numbers that appear in the facts. Never calculate or invent a number.
+- If a fact has Low confidence, call that finding tentative.
+- Do not add advice beyond the facts.
+"""
