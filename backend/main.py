@@ -1,0 +1,63 @@
+import argparse
+import json
+import re
+import sys
+import uuid
+from pathlib import Path
+
+from langgraph.types import Command
+
+from app.graph import build_graph
+
+SAMPLES_DIR = Path(__file__).resolve().parents[1] / "samples"
+
+
+def slugify(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def run_agent(request: dict, ask=input, thread_id: str | None = None) -> dict:
+    """Run the graph. If it pauses, ask the user and resume on the same thread."""
+    graph = build_graph()
+    config = {"configurable": {"thread_id": thread_id or str(uuid.uuid4())}}
+
+    result = graph.invoke({"request": request}, config)
+    while "__interrupt__" in result:
+        questions = result["__interrupt__"][0].value["questions"]
+        print("\nThe agent needs more information:")
+        answers = [ask(f"  {q} ") for q in questions]
+        result = graph.invoke(Command(resume=answers), config)
+    return result
+
+
+def save_outputs(result: dict, out_dir: Path) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "brief.json").write_text(
+        json.dumps(result["brief"], indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    (out_dir / "brief.md").write_text(result["brief_markdown"], encoding="utf-8")
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description="Talent Market Scout Agent")
+    parser.add_argument("--role", required=True, help='e.g. "Data Analyst"')
+    parser.add_argument("--location", required=True, help='e.g. "Bangalore"')
+    parser.add_argument("--out", help="output folder (default: ../samples/<role>-<location>)")
+    args = parser.parse_args()
+
+    request = {"role": args.role, "location": args.location}
+    result = run_agent(request)
+
+    if "brief" not in result:
+        print("The run finished without a brief. Run notes:", result.get("run_notes"))
+        sys.exit(1)
+
+    print("\n" + result["brief_markdown"])
+    out_dir = Path(args.out) if args.out else SAMPLES_DIR / slugify(f"{args.role}-{args.location}")
+    save_outputs(result, out_dir)
+    print(f"Saved brief.json and brief.md to {out_dir}")
+
+
+if __name__ == "__main__":
+    main()
