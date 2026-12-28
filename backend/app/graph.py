@@ -1,7 +1,7 @@
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import START , END, StateGraph
 from app.state import State
-from app.nodes import check_clarity,clarify,intake,plan_search,broaden_search,fetch_postings,analyse_batches
+from app.nodes import check_clarity,clarify,intake,plan_search,broaden_search,fetch_postings,analyse_batches,write_brief
 MIN_POSTINGS = 30
 MAX_RETRIES = 2
 def route_after_clarity(state:State)->str:
@@ -25,6 +25,7 @@ def build_graph():
     graph.add_node("fetch_postings", fetch_postings)
     graph.add_node("broaden_search", broaden_search)
     graph.add_node("analyse_batches" , analyse_batches)
+    graph.add_node("write_bried", write_brief)
 
    # performing actions  or processing them using edges.
 
@@ -48,7 +49,8 @@ def build_graph():
     )   
     
     graph.add_edge("broaden_search","fetch_postings")
-    graph.add_edge("analyse_batches", END)
+    graph.add_edge("analyse_batches", write_brief)
+    graph.add_edge("write_brief", END)
     
     return graph.compile(checkpointer=MemorySaver())
 
