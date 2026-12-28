@@ -1,12 +1,13 @@
 from langgraph.types import interrupt
 from app.llm import get_llm
 from app.state import State
-from app.schemas import ClarityResult,SearchPlanOutput
+from app.schemas import ClarityResult,SearchPlanOutput, BriefText
 from app.tools import search_jobs
-from app.prompts import CLARITY_SYSTEM_PROMPT,PLAN_SYSTEM_PROMPT, FETCH_SYSTEM_PROMPT
+from app.prompts import CLARITY_SYSTEM_PROMPT,PLAN_SYSTEM_PROMPT, FETCH_SYSTEM_PROMPT, BRIEF_SYSTEM_PROMPT
 from app.analysis import (salary_stats,recency_stats,top_employers,count_skills,dedupe_postings)
 from app.extraction import extract_skills
 import requests
+from brief import build_brief ,facts_for_llm ,fallback_summary , to_markdown
 
 SUPPORTED_COUNTRIES = {"in", "us", "gb", "ca", "au", "de", "fr", "sg"}
 
@@ -180,8 +181,33 @@ def analyse_batches(state:State):
         notes.append(f"{salary['excluded_implausible']} salary values looked implausible and were excluded")
      notes.extend(errors) 
         
-     return {"stats": stats, "run_notes": notes}    
-          
+     return {"stats": stats, "run_notes": notes} 
+ 
+def write_brief(state: State):   
+    """Build the brief in Python, then let the LLM write only the summary and pick the title."""
+    plan = state["search_plan"]
+    stats = state["stats"]
+    titles = plan["titles"]
+    notes = list(state.get("run_notes", []))
+    
+    draft = build_brief({**state, "run_notes": notes}, summary="", job_title=titles[0])
+    try:
+      writer = get_llm().with_structured_output(BriefText)
+      text = writer.invoke([
+            ("system", BRIEF_SYSTEM_PROMPT),
+            ("human", facts_for_llm(draft, titles, plan)),
+        ])
+      summary, job_title = text.summary, text.job_title
+      if job_title not in titles:
+            notes.append(f"Model suggested the title '{job_title}', which is not in the search plan; used '{titles[0]}'")
+            job_title = titles[0]
+    except Exception as e: 
+        summary = fallback_summary(stats, plan, plan["country"])  
+        job_title = titles[0] 
+        notes.append(f"summary came from a template because the llm call failed:{str(e)[:150]}")
+    
+    brief = build_brief({**state, "run_notes": notes}, summary, job_title)
+    return {"brief": brief.model_dump(), "brief_markdown": to_markdown(brief), "run_notes": notes}     
          
          
         
