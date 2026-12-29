@@ -7,7 +7,7 @@ from app.prompts import CLARITY_SYSTEM_PROMPT,PLAN_SYSTEM_PROMPT, FETCH_SYSTEM_P
 from app.analysis import (salary_stats,recency_stats,top_employers,count_skills,dedupe_postings)
 from app.extraction import extract_skills
 import requests
-from brief import build_brief ,facts_for_llm ,fallback_summary , to_markdown
+from app.brief import build_brief ,facts_for_llm ,fallback_summary , to_markdown
 
 SUPPORTED_COUNTRIES = {"in", "us", "gb", "ca", "au", "de", "fr", "sg"}
 
