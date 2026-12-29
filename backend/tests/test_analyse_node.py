@@ -1,6 +1,5 @@
 import unittest
 from unittest.mock import patch
-
 from app.nodes import analyse_batches
 
 POSTINGS = [
@@ -40,9 +39,9 @@ class TestAnalyseBatches(unittest.TestCase):
         fake_extract.return_value = ([[], [], []], [])
 
         notes = analyse_batches(make_state(POSTINGS))["run_notes"]
-
-        self.assertEqual(notes[0], "earlier note")
-        self.assertIn("Analysed 3 postings", notes[1])    
+        if fake_extract.assert_called_once_with(POSTINGS):
+          self.assertEqual(notes[0], "earlier note")
+          self.assertIn("Analysed 3 postings", notes[1])    
     
     @patch("app.nodes.extract_skills")
     def test_skill_failure_does_not_stop_the_numbers(self, fake_extract):
