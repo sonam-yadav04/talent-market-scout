@@ -25,7 +25,7 @@ def build_graph():
     graph.add_node("fetch_postings", fetch_postings)
     graph.add_node("broaden_search", broaden_search)
     graph.add_node("analyse_batches" , analyse_batches)
-    graph.add_node("write_bried", write_brief)
+    graph.add_node("write_brief", write_brief)
 
    # performing actions  or processing them using edges.
 
@@ -49,7 +49,7 @@ def build_graph():
     )   
     
     graph.add_edge("broaden_search","fetch_postings")
-    graph.add_edge("analyse_batches", write_brief)
+    graph.add_edge("analyse_batches", "write_brief")
     graph.add_edge("write_brief", END)
     
     return graph.compile(checkpointer=MemorySaver())
