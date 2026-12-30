@@ -4,9 +4,7 @@ import re
 import sys
 import uuid
 from pathlib import Path
-
 from langgraph.types import Command
-
 from app.graph import build_graph
 
 SAMPLES_DIR = Path(__file__).resolve().parents[1] / "samples"
@@ -14,7 +12,6 @@ SAMPLES_DIR = Path(__file__).resolve().parents[1] / "samples"
 
 def slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
-
 
 def run_agent(request: dict, ask=input, thread_id: str | None = None) -> dict:
     """Run the graph. If it pauses, ask the user and resume on the same thread."""
@@ -28,7 +25,6 @@ def run_agent(request: dict, ask=input, thread_id: str | None = None) -> dict:
         answers = [ask(f"  {q} ") for q in questions]
         result = graph.invoke(Command(resume=answers), config)
     return result
-
 
 def save_outputs(result: dict, out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
