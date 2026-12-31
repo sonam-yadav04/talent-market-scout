@@ -1,6 +1,7 @@
-<img width="1855" height="780" alt="Screenshot 2026-12-31 143741" src="https://github.com/user-attachments/assets/4855b906-448f-4f10-bc3d-b9787b24a3b3" />
-<img width="1917" height="773" alt="Screenshot 2026-12-31 143728" src="https://github.com/user-attachments/assets/41327699-3f52-487d-982f-ad5ca5050590" />
+
 <img width="1825" height="736" alt="Screenshot 2026-12-31 141251" src="https://github.com/user-attachments/assets/4fcce41c-b97e-47ba-89de-1f4704dd9612" />
+<img width="1917" height="773" alt="Screenshot 2026-12-31 143728" src="https://github.com/user-attachments/assets/41327699-3f52-487d-982f-ad5ca5050590" />
+<img width="1855" height="780" alt="Screenshot 2026-12-31 143741" src="https://github.com/user-attachments/assets/4855b906-448f-4f10-bc3d-b9787b24a3b3" />
 # Talent Market Scout Agent
 
 A human-in-the-loop AI agent, built with **LangGraph** and **LangChain**, that turns a hiring request (a role and a location) into an evidence-backed **talent market brief**: how many jobs are open, what they pay, which skills employers ask for, and how hard the role will be to hire.
